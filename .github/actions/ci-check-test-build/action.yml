@@ -1,0 +1,54 @@
+name: CI check-test-build
+description: Run the shared CI steps for the check-test-build job.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: 24.22.3
+        cache: pnpm
+
+    # The storage tests shell out to ffmpeg (present in the production
+    # image via apk, but not on the hosted runner). Azure's apt mirror
+    # intermittently blackholes connections when many jobs start at once
+    # and apt's own timeouts don't always fire, so bound each command with
+    # timeout(1) and retry against the canonical Ubuntu mirror. A healthy
+    # install takes ~2 minutes.
+    - name: Install ffmpeg
+      timeout-minutes: 15
+      shell: bash -e {0}
+      run: |
+        install_ffmpeg() {
+          sudo timeout 120 apt-get update -qq -o Acquire::ForceIPv4=true -o Acquire::Retries=3 &&
+            sudo timeout 300 apt-get install -y -qq -o Acquire::ForceIPv4=true -o Acquire::Retries=3 \
+              --no-install-recommends ffmpeg
+        }
+        if ! install_ffmpeg; then
+          echo "apt failed against the default mirror; retrying via archive.ubuntu.com"
+          sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' \
+            /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+          install_ffmpeg || { sleep 30; install_ffmpeg; }
+        fi
+        ffmpeg -version | head -1
+
+    - name: Install dependencies
+      shell: bash -e {0}
+      run: pnpm install --frozen-lockfile
+
+    - name: Typecheck
+      shell: bash -e {0}
+      run: pnpm check
+
+    - name: Test
+      shell: bash -e {0}
+      run: pnpm test
+
+    - name: Build web
+      shell: bash -e {0}
+      run: pnpm exec vite build
+
+    - name: Build storage
+      shell: bash -e {0}
+      run: pnpm exec tsc -p storage/tsconfig.json

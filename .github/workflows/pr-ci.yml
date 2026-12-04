@@ -1,0 +1,23 @@
+name: PR CI
+
+# Validates every pull request (including Renovate's automated dependency
+# bumps) with the typecheck, test suite, and production builds. The Docker
+# image build in docker.yml also runs on pull requests and is the check that
+# actually exercises the sharp/libvips/HEIC stack.
+
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check-test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/ci-check-test-build
