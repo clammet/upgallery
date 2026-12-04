@@ -17,8 +17,7 @@ runs:
     # timeout(1) and retry against the canonical Ubuntu mirror. A healthy
     # install takes ~2 minutes.
     - name: Install ffmpeg
-      timeout-minutes: 15
-      shell: bash -e {0}
+      shell: timeout --kill-after=30s 15m bash -e {0}
       run: |
         install_ffmpeg() {
           sudo timeout 120 apt-get update -qq -o Acquire::ForceIPv4=true -o Acquire::Retries=3 &&
