@@ -4,8 +4,8 @@ FROM ${NODE_ALPINE_IMAGE} AS libvips-build
 # VIPS_TAG holds the upstream git tag (v-prefixed) rather than the bare
 # version: Renovate's release lookup resolves the tag literally, so this is
 # what lets it bump the version and refresh VIPS_SHA256 in one PR.
-ARG VIPS_TAG=v8.18.7
-ARG VIPS_SHA256=5baaead3b0bb20ffdb9e9ff09aa9fda08620923df77b63b436654cb5e0b3bf94
+ARG VIPS_TAG=v8.19.0
+ARG VIPS_SHA256=a2eb91459bd12bbe25c5a76e186efb410f56291bec4b8939a40f80228c153464
 # Cross-architecture builders can reduce compiler pressure without slowing
 # native CI builds, which keep Meson's automatic parallelism by default.
 ARG VIPS_BUILD_JOBS
