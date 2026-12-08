@@ -371,6 +371,7 @@ export function FolderForm(props: {
   gallerySortOrder: GallerySortOrder;
   previewFolderId?: Id<"folders">;
   initialName: string;
+  autoFocusName?: boolean;
   initialAccessPolicy: FolderAccessPolicy;
   initialDiscoverability: FolderDiscoverability;
   isRoot: boolean;
@@ -478,6 +479,7 @@ export function FolderForm(props: {
         <label>
           Folder name
           <input
+            autoFocus={props.autoFocusName}
             value={name}
             onChange={(event) => setName(event.target.value)}
             required

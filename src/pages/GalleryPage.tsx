@@ -2101,6 +2101,7 @@ export function GalleryPage(props: {
           galleryId={props.gallery._id}
           gallerySortOrder={props.gallery.sortOrder ?? "nameAsc"}
           initialName=""
+          autoFocusName
           initialAccessPolicy="inherit"
           initialDiscoverability="listed"
           isRoot={false}

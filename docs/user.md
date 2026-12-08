@@ -233,8 +233,8 @@ Open the destination folder first, then use one of these methods:
 - Drag files or folders onto the page. Folder drops preserve their folder structure
   when supported by your browser.
 - Paste copied images onto the page to upload them to the current folder.
-- Click **New folder**, enter a **Folder name**, and click **Save** to create a
-  folder for your uploads.
+- Click **New folder** and start typing in the **Folder name** field. Click
+  **Save** to create the folder.
 
 For gallery uploads, the transfer status area shows queued, active, finished,
 and failed files. Click **Show transfer details** to inspect individual uploads.
