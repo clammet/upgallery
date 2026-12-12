@@ -265,8 +265,8 @@ importers:
         specifier: 10.1.0
         version: 10.1.0
       convex-test:
-        specifier: 0.0.62
-        version: 0.0.62(convex@1.51.1(react@19.3.1))
+        specifier: 0.0.76
+        version: 0.0.76(convex@1.51.1(react@19.3.1))
       node-addon-api:
         specifier: 8.9.2
         version: 8.9.2
@@ -1296,10 +1296,10 @@ packages:
       zod:
         optional: true
 
-  convex-test@0.0.62:
-    resolution: {integrity: sha512-gvFps/A1JhOlFToZKjStSX8lWQS8oPF4oKm6U5D/ZdmOtfC7bKqw5Ce5ccAf45jvxPKPcFiyWt8JrueE+byB2g==}
+  convex-test@0.0.76:
+    resolution: {integrity: sha512-I0btEK1YAdqUMm056EEJOQk5IMmQvWlOg5jvPH7Q/yuw0M0RNQSmS+14s8VpAy5Lt3Ww9xUwt9JZtS7b6oAvPQ==}
     peerDependencies:
-      convex: ^1.43.0
+      convex: ^1.46.0
 
   convex@1.51.1:
     resolution: {integrity: sha512-LAtNLHcSmLJrzIGi+NieEqeDrRv5APTeNFaNsp7PVY98LM4e5VDZer8JRoGe0mXCcg2oAVOUTsP4QjivKkOiow==}
@@ -2972,7 +2972,7 @@ snapshots:
       react: 19.3.1
       typescript: 7.0.2
 
-  convex-test@0.0.62(convex@1.51.1(react@19.3.1)):
+  convex-test@0.0.76(convex@1.51.1(react@19.3.1)):
     dependencies:
       convex: 1.51.1(react@19.3.1)
 
