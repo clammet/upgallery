@@ -207,8 +207,8 @@ importers:
         specifier: 5.3.0
         version: 5.3.0(supports-color@11.0.0)
       helmet:
-        specifier: 8.3.0
-        version: 8.3.0
+        specifier: 8.3.1
+        version: 8.3.1
       highlight.js:
         specifier: 11.12.0
         version: 11.12.0
@@ -1534,8 +1534,8 @@ packages:
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
 
-  helmet@8.3.0:
-    resolution: {integrity: sha512-Qgpiaws3Sm30Av8Eah6sjMCZZwjlBu+E68rhpCWBshY1lb09HtLwj5GviX0OyQIn+ulUS0iX0AxN5n3tLZzz1w==}
+  helmet@8.3.1:
+    resolution: {integrity: sha512-lanF8Fty4Q28Mg8A6FVPhBTgtEb+grzFhwLyc2VzWqHUN7/i1BAeObw7ChDB4aN+hSQJmF+w+53wYpuEV851lg==}
     engines: {node: '>=18.0.0'}
 
   highlight.js@11.12.0:
@@ -3266,7 +3266,7 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  helmet@8.3.0: {}
+  helmet@8.3.1: {}
 
   highlight.js@11.12.0: {}
 
