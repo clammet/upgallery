@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  qs@<6.16.0: 6.17.1
+  qs@<6.16.0: 6.17.2
 
 importers:
 
