@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   renovate:
-    uses: yuzuyuzuyu/repo-automation/.github/workflows/renovate-runner.yml@bfdc206c82d3554cf85f029ae0aa5e5cf3f41f67 # v1.0.46
+    uses: yuzuyuzuyu/repo-automation/.github/workflows/renovate-runner.yml@f621f9a98c49d12b779656a3c9106caec6e66579 # v1.0.58
     with:
       app-client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
       native-automerge: true
