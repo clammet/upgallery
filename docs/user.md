@@ -129,7 +129,7 @@ Preview support depends on the file and browser. For unsupported files, use
 | **Previous / Next** | Viewer navigation arrows; move between available files. |
 | **Download** | Viewer toolbar; saves the file. |
 | **Open in new tab** | Viewer toolbar; opens the file separately. In the uploader, this uses a temporary address that should not be used as a sharing link. |
-| **Copy link** | Link icon beside the filename; copies an address that opens the file in the viewer. In a gallery, **Ctrl-click** or **Cmd-click** copies a direct file link instead. |
+| **Copy link** | Click the link icon beside the filename to copy a link that opens the file in the viewer. In a gallery, **Ctrl-click** or **Cmd-click** the icon to copy a direct file link without the `?v=` version number. |
 | **View at actual size (1:1)** | Viewer toolbar for images and video; switches between actual size and fitting the media to the viewer. |
 | **Show information** | Viewer toolbar; opens file details and a location map when location metadata is available. |
 | **Close** | Viewer toolbar; returns to the listing. |

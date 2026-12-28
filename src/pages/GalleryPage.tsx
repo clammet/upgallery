@@ -669,7 +669,11 @@ export function GalleryPage(props: {
           : `${folderLocation.pathname}${folderLocation.search}`,
         canonicalOrigin,
       );
-      if (kind === "lightbox") url.searchParams.set("item", item.id);
+      if (kind === "direct") {
+        url.searchParams.delete("v");
+      } else {
+        url.searchParams.set("item", item.id);
+      }
       await copyTextToClipboard(url.toString());
     },
     [
