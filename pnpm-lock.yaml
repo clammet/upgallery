@@ -286,8 +286,8 @@ importers:
         specifier: 8.4.6
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)
       vite-plugin-checker:
-        specifier: 1.1.0
-        version: 1.1.0(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+        specifier: 1.2.0
+        version: 1.2.0(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@edge-runtime/vm@5.0.0)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
@@ -1234,10 +1234,6 @@ packages:
   character-reference-invalid@2.0.1:
     resolution: {integrity: sha512-iBZ4F4wRbyORVsu0jPV7gXkOsGYjGHPmAyv+HiHG8gi5PtC9KI2j1+v8/tlibRvjoWX027ypmG/n0HtO5t7unw==}
 
-  chokidar@6.0.1:
-    resolution: {integrity: sha512-DdCUGv60+pqzfkIoaZhg1n+tbyRB7BpSoBgcTX0d+rIVjrOqOC0VjBjkqMN207DzuCyzSpKOS4rqNCTS7VMCpA==}
-    engines: {node: '>= 20.19.0'}
-
   clickable-path@0.1.1:
     resolution: {integrity: sha512-ROn/mdV2pR8WFdpJjFDCSouLRg9myf95xacO1iy8G/AVO/x5y124pjF3EaoWrTBRWC3vh0DPqa/MhKyx3mMeKg==}
     engines: {node: '>=22.1.0'}
@@ -1934,10 +1930,6 @@ packages:
     resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
     engines: {node: '>=0.10.0'}
 
-  readdirp@5.1.1:
-    resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
-    engines: {node: '>= 20.19.0'}
-
   remark-parse@11.0.0:
     resolution: {integrity: sha512-FCxlKLNGknS5ba/1lmpYijMUzX2esxW5xQqjWxw2eHFfS2MSdaHVINFmhjo+qN1WhZhNimq0dZATN9pH0IDrpA==}
 
@@ -2144,8 +2136,8 @@ packages:
   vfile@6.0.3:
     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
 
-  vite-plugin-checker@1.1.0:
-    resolution: {integrity: sha512-div6bd92uVpoTNUm3WYqlFQnc9MvAX8urim8VYjk14+15wzsefxs3DFO1S2WTlF1Gtg+4IWkfcsbyhqarQsusQ==}
+  vite-plugin-checker@1.2.0:
+    resolution: {integrity: sha512-zrdJysXIgvGSOCIPqkrLuTPkj+CbL4pa6xbQG7uwctmr6A1QX5dwWOvJKbs0oghXDtUhGHkk+AVH3Kr5ic3wRg==}
     engines: {node: ^22.22.0 || >=24.11.0}
     peerDependencies:
       '@biomejs/biome': '>=2.4.12'
@@ -2913,10 +2905,6 @@ snapshots:
   character-entities@2.0.2: {}
 
   character-reference-invalid@2.0.1: {}
-
-  chokidar@6.0.1:
-    dependencies:
-      readdirp: 5.1.1
 
   clickable-path@0.1.1: {}
 
@@ -3738,8 +3726,6 @@ snapshots:
 
   react@19.3.1: {}
 
-  readdirp@5.1.1: {}
-
   remark-parse@11.0.0(supports-color@11.0.0):
     dependencies:
       '@types/mdast': 4.0.4
@@ -4057,10 +4043,9 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite-plugin-checker@1.1.0(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)):
+  vite-plugin-checker@1.2.0(typescript@7.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)):
     dependencies:
       '@babel/code-frame': 8.1.8
-      chokidar: 6.0.1
       clickable-path: 0.1.1
       picomatch: 4.0.7
       tinyexec: 1.6.0
