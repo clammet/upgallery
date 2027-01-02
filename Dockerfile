@@ -1,4 +1,4 @@
-ARG NODE_ALPINE_IMAGE=node:24.24.0-alpine3.24@sha256:0a86784c21bbebb1d901d01fcfb06659da580c0d7e81a712d93e4fa2fb3a89f0
+ARG NODE_ALPINE_IMAGE=node:26.15.1-alpine3.24@sha256:dd6f241b9c59c6b93629e3b597f4581a834bce342b9834a68cd6cb264abe113f
 
 FROM ${NODE_ALPINE_IMAGE} AS libvips-build
 # VIPS_TAG holds the upstream git tag (v-prefixed) rather than the bare
