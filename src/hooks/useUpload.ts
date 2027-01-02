@@ -35,7 +35,7 @@ export type UploadResult = {
  * Returns a function that uploads one file. It holds no React state, so a
  * component that runs many uploads (the gallery's bulk drop) does not
  * re-render when each one starts or finishes. Use `useUpload` when the
- * caller wants `uploading`/`error` for a form.
+ * caller wants progress and completion state for a form.
  */
 export function useUploader() {
   const createIntent = useMutation(api.entries.createUploadIntent);
@@ -110,27 +110,45 @@ export function useUploader() {
   );
 }
 
-/** `useUploader` plus `uploading`/`error` state for single-file forms. */
+type UploadState =
+  | { status: "idle" }
+  | { status: "uploading"; percent: number }
+  | { status: "complete"; name: string }
+  | { status: "failed"; error: string };
+
+/** Track one submission until the next file is selected. */
 export function useUpload() {
   const uploadFile = useUploader();
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [state, setState] = useState<UploadState>({ status: "idle" });
+  const reset = useCallback(() => setState({ status: "idle" }), []);
 
   const upload = useCallback(
-    async (input: UploadInput) => {
-      setUploading(true);
-      setError(null);
+    async (input: Omit<UploadInput, "onProgress">) => {
+      setState({ status: "uploading", percent: 0 });
       try {
-        return await uploadFile(input);
+        const result = await uploadFile({
+          ...input,
+          onProgress: (fraction) => {
+            const percent = Math.floor(fraction * 100);
+            setState((current) =>
+              current.status === "uploading" && current.percent < percent
+                ? { status: "uploading", percent }
+                : current,
+            );
+          },
+        });
+        setState({ status: "complete", name: result.name });
+        return result;
       } catch (reason) {
-        setError(friendlyError(reason, "Upload failed"));
+        setState({
+          status: "failed",
+          error: friendlyError(reason, "Upload failed"),
+        });
         throw reason;
-      } finally {
-        setUploading(false);
       }
     },
     [uploadFile],
   );
 
-  return { upload, uploading, error, clearError: () => setError(null) };
+  return { upload, state, reset };
 }

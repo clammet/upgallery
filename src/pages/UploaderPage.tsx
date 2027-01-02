@@ -1,4 +1,3 @@
-import { enabledUploadExpiryOptions, UPLOAD_EXPIRY_OPTIONS, type UploadExpiry } from "../../convex/lib/uploadExpiry";
 import {
   useCallback,
   useEffect,
@@ -22,20 +21,16 @@ import {
   type MediaViewerItem,
 } from "../components/MediaViewer";
 import { TrashIcon } from "../components/ActionIcons";
-import { MarkdownToggle } from "../components/MarkdownToggle";
+import { UploaderForm } from "../components/UploaderForm";
 import { ExpiryIndicator } from "../components/ExpiryIndicator";
 import {
   completeFilesystemOperation,
   formatBytes,
   storageApi,
 } from "../lib/files";
-import { dropContainsDirectory } from "../lib/dropUpload";
-import { useUpload } from "../hooks/useUpload";
-import { useBeforeUnloadGuard } from "../hooks/useBeforeUnloadGuard";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { anonymousClaim } from "../lib/authClient";
 import {
-  fileHasLocationMetadata,
   metadataLocation,
   metadataRows,
   openStreetMapUrls,
@@ -43,12 +38,10 @@ import {
 } from "../lib/metadata";
 import { uploaderItemUrl } from "../lib/uploaderRoutes";
 import { friendlyError } from "../lib/errors";
-import { clipboardImageFile, copyTextToClipboard } from "../lib/clipboard";
+import { copyTextToClipboard } from "../lib/clipboard";
 import {
   canToggleTextMarkdown,
-  fileNameWithMarkdownMode,
   isHeifImage,
-  shouldRenderTextAsMarkdown,
   shouldUseNativeHeifPreview,
 } from "../lib/media";
 import styles from "../styles/uploader.module.css";
@@ -70,29 +63,10 @@ export function UploaderPage(props: {
   const profile = useQuery(api.profiles.current, {
     anonymousClaim: anonymousClaim(),
   });
-  const [file, setFile] = useState<File | null>(null);
-  const [dropError, setDropError] = useState<string | null>(null);
-  const [description, setDescription] = useState("");
-  const [password, setPassword] = useState("");
-  const [removeLocationData, setRemoveLocationData] = useState(false);
-  const [unlisted, setUnlisted] = useState(false);
-  const [expiry, setExpiry] = useState<UploadExpiry | "">("");
-  const expiryEnabled = props.gallery.expiryEnabled === true;
-  const expiryOptions = UPLOAD_EXPIRY_OPTIONS.filter((option) =>
-    enabledUploadExpiryOptions(props.gallery).includes(option.value),
-  );
-  // Reconcile a selection immediately if the owner changes the available choices.
-  const selectedExpiry = expiryEnabled
-    ? expiryOptions.find((option) => option.value === expiry)?.value ?? expiryOptions[0]?.value
-    : undefined;
-
-  const [locationCheck, setLocationCheck] = useState<
-    "idle" | "checking" | "found" | "not-found"
-  >("idle");
-  const [textPreview, setTextPreview] = useState<string | null>(null);
   const [metadataEntryId, setMetadataEntryId] =
     useState<Id<"entries"> | null>(null);
   const [thumbnailUrls, setThumbnailUrls] = useState<Record<string, string>>({});
+  const [deleteEntryId, setDeleteEntryId] = useState<string | null>(null);
   const viewerEntryId = searchParams.get("item");
   const [notice, setNotice] = useState<string | null>(null);
   const viewerLookupTime = useMemo(() => Date.now(), [viewerEntryId]);
@@ -107,14 +81,15 @@ export function UploaderPage(props: {
   useEffect(() => {
     const missingItem = viewerEntryId !== null && linkedEntry === null;
     if (!missingItem && searchParams.get("notice") !== "item-not-found") return;
-    setNotice("Item not found");
+    // Deleting the open file also makes its live lookup return null.
+    if (!missingItem || viewerEntryId !== deleteEntryId) setNotice("Item not found");
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
       next.delete("notice");
       if (missingItem) next.delete("item");
       return next;
     }, { replace: true });
-  }, [linkedEntry, searchParams, setSearchParams, viewerEntryId]);
+  }, [deleteEntryId, linkedEntry, searchParams, setSearchParams, viewerEntryId]);
   const thumbnailRequest = useRef("");
   const createThumbnailTickets = useMutation(
     api.entries.createThumbnailTickets,
@@ -127,93 +102,6 @@ export function UploaderPage(props: {
     api.entries.removeLocationData,
   );
   const refreshStoredMetadata = useMutation(api.entries.refreshMetadata);
-  const { upload, uploading, error } = useUpload();
-  useBeforeUnloadGuard(uploading);
-  const previewUrl = useMemo(
-    () => (file?.type.startsWith("image/") ? URL.createObjectURL(file) : null),
-    [file],
-  );
-  const imageSelected =
-    file !== null &&
-    (file.type.startsWith("image/") ||
-      /\.(?:avif|heic|heif|jpe?g|png|tiff?|webp)$/i.test(file.name));
-
-  useEffect(() => {
-    setRemoveLocationData(false);
-    if (file === null || !imageSelected) {
-      setLocationCheck("idle");
-      return;
-    }
-    let active = true;
-    setLocationCheck("checking");
-    void fileHasLocationMetadata(file).then((hasLocation) => {
-      if (active) setLocationCheck(hasLocation ? "found" : "not-found");
-    });
-    return () => {
-      active = false;
-    };
-  }, [file, imageSelected]);
-
-  useEffect(
-    () => () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-    },
-    [previewUrl],
-  );
-
-  useEffect(() => {
-    const onDragOver = (event: DragEvent) => event.preventDefault();
-    const onDrop = (event: DragEvent) => {
-      event.preventDefault();
-      if (event.dataTransfer && dropContainsDirectory(event.dataTransfer)) {
-        setDropError("Folders cannot be uploaded here.");
-        return;
-      }
-      const dropped = event.dataTransfer?.files[0];
-      if (dropped) {
-        setDropError(null);
-        setFile(dropped);
-        setTextPreview(null);
-      }
-    };
-    const onPaste = (event: ClipboardEvent) => {
-      if (
-        event.target instanceof HTMLTextAreaElement ||
-        event.target instanceof HTMLInputElement
-      ) {
-        return;
-      }
-      const pastedFile = event.clipboardData?.files[0];
-      if (pastedFile) {
-        event.preventDefault();
-        setFile(
-          pastedFile.type.startsWith("image/")
-            ? clipboardImageFile(pastedFile)
-            : pastedFile,
-        );
-        setDropError(null);
-        setTextPreview(null);
-        return;
-      }
-      const text = event.clipboardData?.getData("text/plain");
-      if (text) {
-        event.preventDefault();
-        const name = `clipboard-${new Date().toISOString().replaceAll(":", "-")}.txt`;
-        setFile(new File([text], name, { type: "text/plain" }));
-        setDropError(null);
-        setTextPreview(text.slice(0, 500));
-      }
-    };
-    window.addEventListener("dragover", onDragOver);
-    window.addEventListener("drop", onDrop);
-    window.addEventListener("paste", onPaste);
-    return () => {
-      window.removeEventListener("dragover", onDragOver);
-      window.removeEventListener("drop", onDrop);
-      window.removeEventListener("paste", onPaste);
-    };
-  }, []);
-
   const thumbnailEntryIds =
     listing?.entries
       .filter(
@@ -241,6 +129,7 @@ export function UploaderPage(props: {
           entry.canDelete &&
           canToggleTextMarkdown(entry.mediaKind, entry.name),
         canRename: entry.canDelete,
+        canDelete: entry.canDelete,
         passwordProtected: entry.passwordProtected,
         unlisted: entry.unlisted,
         expiresAt: entry.expiresAt,
@@ -260,6 +149,15 @@ export function UploaderPage(props: {
       ? -1
       : viewerItems.findIndex((item) => item.id === viewerEntryId);
   const viewerItem = viewerIndex >= 0 ? viewerItems[viewerIndex] : undefined;
+  const deleteItem = deleteEntryId === null
+    ? undefined
+    : viewerItems.find((item) => item.id === deleteEntryId && item.canDelete);
+  useEffect(() => {
+    // Keep the ID until the viewer URL has caught up with the removal.
+    if (deleteEntryId !== null && !deleteItem && viewerEntryId !== deleteEntryId) {
+      setDeleteEntryId(null);
+    }
+  }, [deleteEntryId, deleteItem, viewerEntryId]);
   const setViewerEntry = useCallback(
     (entryId: string | null, replace: boolean) => {
       setSearchParams(
@@ -438,126 +336,11 @@ export function UploaderPage(props: {
         </div>
       )}
       {listing.access.canUpload ? (
-        <form
-          className={styles.uploadForm}
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!file) return;
-            void upload({
-              file,
-              galleryId: props.gallery._id,
-              folderId: props.rootFolder._id,
-              description,
-              password,
-              removeLocationData,
-              unlisted,
-              expiry: selectedExpiry,
-            }).then((result) => {
-              setFile(null);
-              setDescription("");
-              setPassword("");
-              setRemoveLocationData(false);
-              setUnlisted(false);
-              setExpiry("");
-              setTextPreview(null);
-              setViewerEntry(result.entryId, false);
-            }).catch(() => undefined);
-          }}
-        >
-          <label className={styles.filePicker}>
-            <span>{file ? file.name : "Choose a file, drop it here, or paste"}</span>
-            <input
-              type="file"
-              onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                setDropError(null);
-                setTextPreview(null);
-              }}
-            />
-          </label>
-          {previewUrl ? <img className={styles.preview} src={previewUrl} alt="Upload preview" /> : null}
-          {textPreview !== null ? (
-            <>
-              <div className={styles.clipboardOptions}>
-                <small>Clipboard text preview</small>
-                <MarkdownToggle
-                  checked={
-                    file !== null &&
-                    shouldRenderTextAsMarkdown("text", file.name)
-                  }
-                  disabled={uploading}
-                  onChange={(markdown) => {
-                    setFile((current) =>
-                      current === null
-                        ? null
-                        : new File(
-                            [current],
-                            fileNameWithMarkdownMode(current.name, markdown),
-                            {
-                              type: current.type,
-                              lastModified: current.lastModified,
-                            },
-                          ),
-                    );
-                  }}
-                />
-              </div>
-              <pre className={styles.textPreview}>{textPreview}</pre>
-            </>
-          ) : null}
-          <label>Description<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} /></label>
-          {expiryEnabled ? (
-            <label>Expires in:
-              <select
-                value={selectedExpiry ?? ""}
-                required
-                disabled={uploading}
-                onChange={(event) => setExpiry(event.target.value as UploadExpiry)}
-              >
-                {expiryOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-              <small>{selectedExpiry === "never"
-                ? "The file will not expire automatically."
-                : "The file will be automatically deleted after this time."}</small>
-            </label>
-          ) : null}
-          <label>Password <small>(optional)</small><input type="password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>
-          <label className={styles.checkboxLabel}>
-            <input
-              type="checkbox"
-              checked={unlisted}
-              onChange={(event) => setUnlisted(event.target.checked)}
-            />
-            <span>
-              Unlisted <small>— only you can see it in the listing</small>
-            </span>
-          </label>
-          {locationCheck === "checking" ? (
-            <small className={styles.locationCheck}>
-              Checking image for location data…
-            </small>
-          ) : null}
-          {locationCheck === "found" ? (
-            <label className={styles.checkboxLabel}>
-              <input
-                type="checkbox"
-                checked={removeLocationData}
-                onChange={(event) =>
-                  setRemoveLocationData(event.target.checked)
-                }
-              />
-              <span>remove location data</span>
-            </label>
-          ) : null}
-          {error ?? dropError ? (
-            <p className={layout.formError}>{error ?? dropError}</p>
-          ) : null}
-          <button type="submit" disabled={!file || uploading || (expiryEnabled && selectedExpiry === undefined)}>
-            {uploading ? "Uploading…" : "Submit"}
-          </button>
-        </form>
+        <UploaderForm
+          gallery={props.gallery}
+          folderId={props.rootFolder._id}
+          onUploaded={(entryId) => setViewerEntry(entryId, false)}
+        />
       ) : (
         <p className={layout.notice}>Log in with an allowed account to upload.</p>
       )}
@@ -571,6 +354,7 @@ export function UploaderPage(props: {
             thumbnailUrl={thumbnailUrls[entry._id]}
             onOpen={() => setViewerEntry(entry._id, false)}
             onMetadata={() => setMetadataEntryId(entry._id)}
+            onDelete={() => setDeleteEntryId(entry._id)}
           />
         ))}
       </div>
@@ -606,12 +390,20 @@ export function UploaderPage(props: {
           onCopyLink={copyViewerLink}
           onMarkdownModeChange={changeViewerMarkdownMode}
           onTitleChange={changeViewerTitle}
+          onDelete={(item) => setDeleteEntryId(item.id)}
+          shortcutsSuspended={deleteItem !== undefined}
           resolveSource={resolveViewerSource}
           resolveDownload={resolveViewerDownload}
           resolveTemporaryHref={resolveViewerTemporaryHref}
           onClose={() => setViewerEntry(null, true)}
         />
       ) : null}
+      {deleteItem && (
+        <DeleteFileDialog
+          item={deleteItem}
+          onClose={() => setDeleteEntryId(null)}
+        />
+      )}
     </PageFrame>
   );
 }
@@ -627,11 +419,8 @@ function UploaderEntry(props: {
   thumbnailUrl?: string;
   onOpen: () => void;
   onMetadata: () => void;
+  onDelete: () => void;
 }) {
-  const removeEntry = useMutation(api.entries.remove);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const hasLocation = useMemo(
     () =>
       props.entry.metadataJson !== undefined &&
@@ -645,156 +434,150 @@ function UploaderEntry(props: {
     props.onOpen();
   };
   return (
-    <>
-      <article className={styles.entry}>
-        <a
-          className={styles.previewLink}
-          href={itemUrl}
-          aria-label={`View ${props.entry.name}`}
-          onClick={openLightbox}
-        >
-          <span className={styles.thumbnail}>
-            {props.entry.mediaKind === "image" ||
-            props.entry.mediaKind === "video" ? (
-              <MediaThumbnail
-                className={styles.mediaThumbnail}
-                src={props.thumbnailUrl}
-                state={props.entry.thumbnailState}
-              />
-            ) : (
-              <FileGlyph
-                extension={props.entry.extension}
-                galleryId={props.entry.galleryId}
-              />
-            )}
-          </span>
-          <span className={styles.viewAction}>View</span>
-        </a>
-        <div className={styles.entryFooter}>
-          <div className={styles.entryTitle}>
-            <a href={itemUrl} title={props.entry.name} onClick={openLightbox}>
-              {props.entry.name}
-            </a>
-            {props.entry.description ? <p>{props.entry.description}</p> : null}
-          </div>
-          <div className={styles.entryMetadata}>
-            <span>{formatBytes(props.entry.size)}</span>
-            <span className={styles.metadataLine}>
-              <span
-                title={`${props.entry.views} ${props.entry.views === 1 ? "view" : "views"}`}
-                aria-label={`${props.entry.views} ${props.entry.views === 1 ? "view" : "views"}`}
-              >
-                {props.entry.views}
-                <Eye aria-hidden="true" size={13} />
-              </span>
-              {props.entry.passwordProtected ? (
-                <span title="Password protected" aria-label="Password protected">
-                  <LockKeyhole aria-hidden="true" size={13} />
-                </span>
-              ) : null}
-              {props.entry.metadataJson !== undefined ||
-              props.entry.expiresAt !== undefined ||
-              props.entry.uploader !== undefined ? (
-                <button
-                  className={styles.metadataButton}
-                  type="button"
-                  onClick={props.onMetadata}
-                  title="View metadata"
-                  aria-label={`View metadata for ${props.entry.name}`}
-                >
-                  <Info aria-hidden="true" size={14} />
-                </button>
-              ) : null}
-              {props.entry.unlisted ? (
-                <span
-                  title="Unlisted — visible only to you in the listing"
-                  aria-label="Unlisted — visible only to you in the listing"
-                >
-                  <EyeOff aria-hidden="true" size={14} />
-                </span>
-              ) : null}
-              {props.entry.expiresAt !== undefined ? (
-                <ExpiryIndicator expiresAt={props.entry.expiresAt} />
-              ) : null}
-              {hasLocation ? (
-                <span
-                  title="Contains GPS location metadata"
-                  aria-label="Contains GPS location metadata"
-                  tabIndex={0}
-                >
-                  <MapPin aria-hidden="true" size={14} />
-                </span>
-              ) : null}
-              {props.entry.canDelete ? (
-                <button
-                  className={`${styles.metadataButton} ${styles.deleteButton}`}
-                  type="button"
-                  onClick={() => setConfirmDelete(true)}
-                  title="Delete file"
-                  aria-label={`Delete ${props.entry.name}`}
-                >
-                  <TrashIcon />
-                </button>
-              ) : null}
-            </span>
-          </div>
+    <article className={styles.entry}>
+      <a
+        className={styles.previewLink}
+        href={itemUrl}
+        aria-label={`View ${props.entry.name}`}
+        onClick={openLightbox}
+      >
+        <span className={styles.thumbnail}>
+          {props.entry.mediaKind === "image" ||
+          props.entry.mediaKind === "video" ? (
+            <MediaThumbnail
+              className={styles.mediaThumbnail}
+              src={props.thumbnailUrl}
+              state={props.entry.thumbnailState}
+            />
+          ) : (
+            <FileGlyph
+              extension={props.entry.extension}
+              galleryId={props.entry.galleryId}
+            />
+          )}
+        </span>
+        <span className={styles.viewAction}>View</span>
+      </a>
+      <div className={styles.entryFooter}>
+        <div className={styles.entryTitle}>
+          <a href={itemUrl} title={props.entry.name} onClick={openLightbox}>
+            {props.entry.name}
+          </a>
+          {props.entry.description ? <p>{props.entry.description}</p> : null}
         </div>
-      </article>
-      {confirmDelete ? (
-        <Dialog
-          title="Delete file?"
-          onClose={() => {
-            if (!deleting) {
-              setConfirmDelete(false);
-              setDeleteError(null);
-            }
-          }}
-        >
-          <form
-            className={layout.form}
-            onSubmit={(event) => {
-              event.preventDefault();
-              setDeleting(true);
-              setDeleteError(null);
-              void removeEntry({
-                anonymousClaim: anonymousClaim(),
-                entryId: props.entry._id,
-              })
-                .then(() => setConfirmDelete(false))
-                .catch((reason: unknown) => {
-                  setDeleteError(
-                    friendlyError(reason, "Could not delete the file"),
-                  );
-                })
-                .finally(() => setDeleting(false));
-            }}
-          >
-            <p className={styles.deletePrompt}>
-              Delete <strong>{props.entry.name}</strong>? This cannot be undone.
-            </p>
-            {deleteError ? (
-              <p className={layout.formError}>{deleteError}</p>
+        <div className={styles.entryMetadata}>
+          <span>{formatBytes(props.entry.size)}</span>
+          <span className={styles.metadataLine}>
+            <span
+              title={`${props.entry.views} ${props.entry.views === 1 ? "view" : "views"}`}
+              aria-label={`${props.entry.views} ${props.entry.views === 1 ? "view" : "views"}`}
+            >
+              {props.entry.views}
+              <Eye aria-hidden="true" size={13} />
+            </span>
+            {props.entry.passwordProtected ? (
+              <span title="Password protected" aria-label="Password protected">
+                <LockKeyhole aria-hidden="true" size={13} />
+              </span>
             ) : null}
-            <div className={layout.buttonRow}>
+            {props.entry.metadataJson !== undefined ||
+            props.entry.expiresAt !== undefined ||
+            props.entry.uploader !== undefined ? (
               <button
+                className={styles.metadataButton}
                 type="button"
-                onClick={() => setConfirmDelete(false)}
-                disabled={deleting}
+                onClick={props.onMetadata}
+                title="View metadata"
+                aria-label={`View metadata for ${props.entry.name}`}
               >
-                Cancel
+                <Info aria-hidden="true" size={14} />
               </button>
+            ) : null}
+            {props.entry.unlisted ? (
+              <span
+                title="Unlisted — visible only to you in the listing"
+                aria-label="Unlisted — visible only to you in the listing"
+              >
+                <EyeOff aria-hidden="true" size={14} />
+              </span>
+            ) : null}
+            {props.entry.expiresAt !== undefined ? (
+              <ExpiryIndicator expiresAt={props.entry.expiresAt} />
+            ) : null}
+            {hasLocation ? (
+              <span
+                title="Contains GPS location metadata"
+                aria-label="Contains GPS location metadata"
+                tabIndex={0}
+              >
+                <MapPin aria-hidden="true" size={14} />
+              </span>
+            ) : null}
+            {props.entry.canDelete ? (
               <button
-                className={styles.confirmDeleteButton}
-                type="submit"
-                disabled={deleting}
+                className={`${styles.metadataButton} ${styles.deleteButton}`}
+                type="button"
+                onClick={props.onDelete}
+                title="Delete file"
+                aria-label={`Delete ${props.entry.name}`}
               >
-                {deleting ? "Deleting…" : "Delete"}
+                <TrashIcon />
               </button>
-            </div>
-          </form>
-        </Dialog>
-      ) : null}
-    </>
+            ) : null}
+          </span>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function DeleteFileDialog(props: {
+  item: MediaViewerItem;
+  onClose: () => void;
+}) {
+  const removeEntry = useMutation(api.entries.remove);
+  const [error, setError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  return (
+    <Dialog title="Delete file?" onClose={() => {
+      if (!deleting) props.onClose();
+    }}>
+      <form
+        className={layout.form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (deleting) return;
+          setDeleting(true);
+          setError(null);
+          // The live listing and viewer lookup drop the item on success.
+          void removeEntry({
+            anonymousClaim: anonymousClaim(),
+            entryId: props.item.id as Id<"entries">,
+          }).catch((reason: unknown) => {
+            setError(friendlyError(reason, "Could not delete the file"));
+            setDeleting(false);
+          });
+        }}
+      >
+        <p className={styles.deletePrompt}>
+          Delete <strong>{props.item.title}</strong>? This cannot be undone.
+        </p>
+        {error && <p className={layout.formError}>{error}</p>}
+        <div className={layout.buttonRow}>
+          <button type="button" onClick={props.onClose} disabled={deleting} autoFocus>
+            Cancel
+          </button>
+          <button
+            className={styles.confirmDeleteButton}
+            type="submit"
+            disabled={deleting}
+          >
+            {deleting ? "Deleting…" : "Delete"}
+          </button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

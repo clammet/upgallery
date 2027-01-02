@@ -74,6 +74,7 @@ export type MediaViewerItem = {
   // Undefined counts as renamable; only an explicit false hides the rename
   // affordance for this item while onTitleChange is set.
   canRename?: boolean;
+  canDelete?: boolean;
 };
 
 export type MediaViewerLinkKind = "lightbox" | "direct";
@@ -1414,7 +1415,7 @@ export function MediaViewer(props: {
               <MoveIcon />
             </button>
           ) : null}
-          {props.onDelete ? (
+          {props.onDelete && activeItem.canDelete !== false ? (
             <button
               className={styles.titleButton}
               type="button"

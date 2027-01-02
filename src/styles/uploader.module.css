@@ -3,8 +3,15 @@
 .uploadForm .checkboxLabel { align-items: center; display: flex; gap: .45rem; }
 .checkboxLabel input { flex: 0 0 auto; margin: 0; width: auto; }
 .locationCheck { color: var(--gallery-muted); }
-.filePicker { align-items: center; border: 1px dashed var(--border); cursor: pointer; min-height: 68px; padding: .8rem; text-align: center; }
-.filePicker input { margin-top: .5rem; }
+.filePicker { align-items: center; border: 1px dashed var(--border); min-height: 68px; overflow-wrap: anywhere; padding: .8rem; position: relative; text-align: center; }
+.filePicker:focus-within { outline: 2px solid var(--gallery-accent); }
+.filePicker input { cursor: pointer; height: 100%; inset: 0; opacity: 0; position: absolute; }
+.filePicker input:disabled { cursor: not-allowed; }
+.uploadProgress:disabled { border-color: var(--gallery-accent); font-variant-numeric: tabular-nums; isolation: isolate; opacity: 1; overflow: hidden; position: relative; width: 100%; }
+.progressFill { background: color-mix(in srgb, var(--gallery-accent) 35%, transparent); inset: 0; position: absolute; transform-origin: left; z-index: -1; }
+@media (prefers-reduced-motion: no-preference) {
+  .progressFill { transition: transform 120ms linear; }
+}
 .preview { max-height: 260px; max-width: 100%; object-fit: contain; }
 .textPreview { background: var(--gallery-bg); border: 1px solid var(--border); border-radius: var(--gallery-radius); margin: 0; max-height: 320px; overflow: auto; padding: .6rem; white-space: pre-wrap; }
 .clipboardOptions { align-items: center; display: flex; justify-content: space-between; }

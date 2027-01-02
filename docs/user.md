@@ -168,9 +168,12 @@ to you, the submission form appears above the file listing.
    onto the page, or paste a copied file or image.
 2. Fill in any optional settings below. If **Expires in:** appears, choose how
    long to keep the file, or choose **Never** when available.
-3. Click **Submit** and keep the page open while it says **Uploading…**.
-4. When the upload succeeds, its viewer opens. Use **Copy link** to copy its
-   viewer address.
+3. Click **Submit**. The button fills from left to right and shows the percentage
+   uploaded. Keep the page open while the file finishes saving.
+4. When the upload succeeds, the button says **Complete** and the viewer opens.
+   Use **Copy link** to copy the viewer address.
+5. Close the viewer and choose, drop, or paste another file to enable **Submit**
+   again.
 
 The uploader accepts one file per submission. When dropping or pasting multiple
 files, only the first is selected. Folders cannot be uploaded here.
@@ -218,9 +221,9 @@ The following controls appear when you have permission for the file:
 - **Remove location data:** Open **View metadata** from the listing and use
   **Remove location data** beside the location details, when available. Confirm
   **Remove** to rewrite the stored image permanently; this cannot be undone.
-- **Delete file:** Click the trash icon on the listing entry, then confirm
-  **Delete**. You do not need the file password to delete your own uploads.
-  Deletion cannot be undone.
+- **Delete file:** Click the trash icon in the viewer toolbar or on the listing
+  entry, then confirm **Delete**. You do not need the file password to delete
+  your own uploads. Deletion cannot be undone.
 
 ## Contribute files to a gallery
 
